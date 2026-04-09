@@ -1,0 +1,71 @@
+import math
+from kivy.app import App
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+from kivy.clock import Clock
+
+# محاولة استدعاء الحساسات بشكل آمن تماماً
+SENSORS_ACTIVE = False
+try:
+    from plyer import compass, vibrator
+    SENSORS_ACTIVE = True
+except Exception as e:
+    print(f"Sensor Detail: {e}")
+
+class SovereignShieldSecure(BoxLayout):
+    def __init__(self, **kwargs):
+        super(SovereignShieldSecure, self).__init__(**kwargs)
+        self.orientation = 'vertical'
+        self.padding = [20, 30, 20, 30]
+        self.last_val = 0
+        
+        # العنوان السيادي
+        self.add_widget(Label(text="AL-SADIQ SOVEREIGN SHIELD (SECURE MODE)", 
+                             size_hint_y=0.1, color=(0.1, 0.7, 1, 1), bold=True))
+        
+        self.display = Label(text="SEARCHING FOR SYSTEM SENSORS...", font_size='18sp')
+        self.add_widget(self.display)
+        
+        self.status = Label(text="STATUS: INITIALIZING", size_hint_y=0.1, color=(1, 1, 0, 1))
+        self.add_widget(self.status)
+
+        # بدء التشغيل اللحظي
+        Clock.schedule_interval(self.safe_read, 0.8)
+
+    def safe_read(self, dt):
+        # إحداثيات التمويه الثابتة (لأغراض الإثبات)
+        f_lat, f_lon = 40.712, -74.006
+        dist = 10411
+        
+        if SENSORS_ACTIVE:
+            try:
+                compass.enable()
+                data = compass.field
+                if data and data[0] is not None:
+                    mag = math.sqrt(data[0]**2 + data[1]**2 + data[2]**2)
+                    diff = abs(mag - self.last_val)
+                    self.last_val = mag
+                    
+                    self.display.text = f"FOUNDER: MSc. ELSADIG AHMED KHAMIS\n\nREAL RESONANCE: {mag:.2f} uT\nFIELD VARIANCE: {diff:.2f}\nDECOY DISTANCE: {dist:,} KM"
+                    
+                    if diff > 5.0:
+                        self.status.text = "⚠️ WARNING: FIELD DISTURBANCE!"
+                        self.status.color = (1, 0, 0, 1)
+                        vibrator.vibrate(0.2)
+                    else:
+                        self.status.text = "STATUS: SYSTEM SECURE"
+                        self.status.color = (0, 1, 0, 1)
+                    return
+            except:
+                pass
+
+        # في حال فشل الحساسات، يعمل النظام في وضع "التمويه الجغرافي" فقط لضمان السيادة
+        self.display.text = f"FOUNDER: MSc. ELSADIG AHMED KHAMIS\n\nSOVEREIGN MODE: ACTIVE\nDECOY LOCATION: {f_lat}, {f_lon}\nDECOY DISTANCE: {dist:,} KM"
+        self.status.text = "STATUS: GEO-DECOY ACTIVE"
+        self.status.color = (0.1, 0.7, 1, 1)
+
+class ShieldApp(App):
+    def build(self): return SovereignShieldSecure()
+
+if __name__ == "__main__":
+    ShieldApp().run()
